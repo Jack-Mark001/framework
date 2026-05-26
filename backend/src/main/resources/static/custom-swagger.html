@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API文档 - 文档管理系统</title>
+    <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f0f2f5;
+        }
+
+        .swagger-container {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* 侧边栏样式 */
+        .sidebar {
+            width: 220px;
+            background-color: #304156;
+            color: #fff;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+
+        .logo {
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #2b3a4c;
+            color: #fff;
+            border-bottom: 1px solid #1f2d3d;
+        }
+
+        .logo h2 {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .nav-menu {
+            padding: 10px 0;
+        }
+
+        .nav-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            color: #bfcbd9;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-item:hover {
+            background-color: #263445;
+            color: #fff;
+        }
+
+        .nav-item.active {
+            background-color: #409EFF;
+            color: #fff;
+        }
+
+        .nav-item i {
+            font-size: 18px;
+        }
+
+        /* 主内容区 */
+        .main-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 顶部导航栏 */
+        .header {
+            height: 60px;
+            background-color: #fff;
+            border-bottom: 1px solid #e6e6e6;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .breadcrumb {
+            color: #606266;
+            font-size: 14px;
+        }
+
+        .breadcrumb a {
+            color: #606266;
+            text-decoration: none;
+        }
+
+        .breadcrumb a:hover {
+            color: #409EFF;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            color: #606266;
+            padding: 8px 12px;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+
+        .user-info:hover {
+            color: #409EFF;
+            background-color: #ecf5ff;
+        }
+
+        /* 内容区域 */
+        .content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background-color: #f0f2f5;
+        }
+
+        .api-card {
+            background: #fff;
+            border-radius: 4px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+        }
+
+        .api-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #303133;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #409EFF;
+        }
+
+        .api-description {
+            color: #606266;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .api-list {
+            display: grid;
+            gap: 15px;
+        }
+
+        .api-item {
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            padding: 15px;
+            transition: all 0.3s;
+        }
+
+        .api-item:hover {
+            box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+            border-color: #409EFF;
+        }
+
+        .api-method {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-right: 10px;
+        }
+
+        .method-get {
+            background-color: #67c23a;
+            color: #fff;
+        }
+
+        .method-post {
+            background-color: #409EFF;
+            color: #fff;
+        }
+
+        .method-put {
+            background-color: #e6a23c;
+            color: #fff;
+        }
+
+        .method-delete {
+            background-color: #f56c6c;
+            color: #fff;
+        }
+
+        .api-path {
+            font-family: 'Courier New', monospace;
+            color: #303133;
+            font-size: 14px;
+        }
+
+        .api-summary {
+            color: #909399;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+
+        .quick-links {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .quick-link-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+        }
+
+        .quick-link-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+        }
+
+        .quick-link-card.blue {
+            background: linear-gradient(135deg, #409EFF 0%, #66b1ff 100%);
+        }
+
+        .quick-link-card.green {
+            background: linear-gradient(135deg, #67c23a 0%, #85ce61 100%);
+        }
+
+        .quick-link-card.orange {
+            background: linear-gradient(135deg, #e6a23c 0%, #ebb563 100%);
+        }
+
+        .quick-link-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .quick-link-desc {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: #fff;
+            padding: 20px;
+            border-radius: 4px;
+            box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 600;
+            color: #409EFF;
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            color: #909399;
+            font-size: 14px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #909399;
+        }
+
+        .error-message {
+            background-color: #fef0f0;
+            border: 1px solid #fde2e2;
+            color: #f56c6c;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="swagger-container">
+            <!-- 侧边栏 -->
+            <div class="sidebar">
+                <div class="logo">
+                    <h2>📚 API文档</h2>
+                </div>
+                <div class="nav-menu">
+                    <div class="nav-item active" @click="scrollToSection('overview')">
+                        <span>🏠</span>
+                        <span>概览</span>
+                    </div>
+                    <div class="nav-item" @click="scrollToSection('user')">
+                        <span>👤</span>
+                        <span>用户管理</span>
+                    </div>
+                    <div class="nav-item" @click="scrollToSection('document')">
+                        <span>📄</span>
+                        <span>文档管理</span>
+                    </div>
+                    <div class="nav-item" @click="scrollToSection('folder')">
+                        <span>📁</span>
+                        <span>文件夹管理</span>
+                    </div>
+                    <div class="nav-item" @click="scrollToSection('profile')">
+                        <span>⚙️</span>
+                        <span>个人中心</span>
+                    </div>
+                    <div class="nav-item" @click="scrollToSection('collaboration')">
+                        <span>🤝</span>
+                        <span>协同编辑</span>
+                    </div>
+                    <div class="nav-item" @click="scrollToSection('discussion')">
+                        <span>💬</span>
+                        <span>讨论区</span>
+                    </div>
+                    <div class="nav-item" @click="scrollToSection('analytics')">
+                        <span>📊</span>
+                        <span>数据分析</span>
+                    </div>
+                    <div class="nav-item" @click="openFullSwagger">
+                        <span>🔧</span>
+                        <span>完整Swagger</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 主内容区 -->
+            <div class="main-container">
+                <!-- 顶部导航栏 -->
+                <div class="header">
+                    <div class="header-left">
+                        <div class="breadcrumb">
+                            <a href="#">首页</a> / <span>API文档</span>
+                        </div>
+                    </div>
+                    <div class="header-right">
+                        <div class="user-info">
+                            <span>👨‍💼</span>
+                            <span>开发者</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 内容区域 -->
+                <div class="content">
+                    <!-- 统计卡片 -->
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-value">{{ totalApis }}</div>
+                            <div class="stat-label">API总数</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">{{ groupedApis.length }}</div>
+                            <div class="stat-label">模块数量</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">8</div>
+                            <div class="stat-label">核心功能</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">v1.0</div>
+                            <div class="stat-label">版本</div>
+                        </div>
+                    </div>
+
+                    <!-- 快速链接 -->
+                    <div class="api-card">
+                        <div class="api-title">🚀 快速开始</div>
+                        <div class="quick-links">
+                            <a href="/swagger-ui/index.html" target="_blank" class="quick-link-card blue">
+                                <div class="quick-link-title">完整Swagger UI</div>
+                                <div class="quick-link-desc">访问完整的Swagger交互式文档</div>
+                            </a>
+                            <div class="quick-link-card green" @click="testApi">
+                                <div class="quick-link-title">API测试</div>
+                                <div class="quick-link-desc">快速测试API连接状态</div>
+                            </div>
+                            <a href="http://localhost:8080/api/profile/me?userId=1" target="_blank" class="quick-link-card orange">
+                                <div class="quick-link-title">示例请求</div>
+                                <div class="quick-link-desc">查看用户资料API示例</div>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- API列表 -->
+                    <div v-if="loading" class="loading">
+                        <p>加载中...</p>
+                    </div>
+
+                    <div v-if="error" class="error-message">
+                        {{ error }}
+                    </div>
+
+                    <div v-for="(group, index) in groupedApis" :key="index" :id="group.tag" class="api-card">
+                        <div class="api-title">{{ group.title }}</div>
+                        <div class="api-description">{{ group.description }}</div>
+                        <div class="api-list">
+                            <div v-for="api in group.apis" :key="api.path + api.method" class="api-item">
+                                <div>
+                                    <span :class="['api-method', getMethodClass(api.method)]">
+                                        {{ api.method.toUpperCase() }}
+                                    </span>
+                                    <span class="api-path">{{ api.path }}</span>
+                                </div>
+                                <div class="api-summary">{{ api.summary || '暂无描述' }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script>
+        const { createApp } = Vue;
+
+        createApp({
+            data() {
+                return {
+                    loading: true,
+                    error: null,
+                    apis: [],
+                    groupedApis: [],
+                    totalApis: 0
+                };
+            },
+            mounted() {
+                this.fetchSwaggerData();
+            },
+            methods: {
+                async fetchSwaggerData() {
+                    try {
+                        const response = await fetch('/v3/api-docs');
+                        const data = await response.json();
+                        
+                        this.processSwaggerData(data);
+                        this.loading = false;
+                    } catch (err) {
+                        this.error = '加载API文档失败: ' + err.message;
+                        this.loading = false;
+                        console.error('Failed to fetch swagger data:', err);
+                    }
+                },
+                processSwaggerData(data) {
+                    const paths = data.paths || {};
+                    const tags = data.tags || [];
+                    
+                    // 按标签分组API
+                    const grouped = {};
+                    
+                    Object.keys(paths).forEach(path => {
+                        const pathData = paths[path];
+                        
+                        Object.keys(pathData).forEach(method => {
+                            const api = pathData[method];
+                            const apiTags = api.tags || ['其他'];
+                            
+                            apiTags.forEach(tag => {
+                                if (!grouped[tag]) {
+                                    grouped[tag] = [];
+                                }
+                                
+                                grouped[tag].push({
+                                    path: path,
+                                    method: method,
+                                    summary: api.summary || api.description || '',
+                                    operationId: api.operationId
+                                });
+                            });
+                        });
+                    });
+                    
+                    // 转换为数组并排序
+                    this.groupedApis = Object.keys(grouped).map(tag => {
+                        const tagInfo = tags.find(t => t.name === tag) || {};
+                        return {
+                            tag: tag.toLowerCase().replace(/\s+/g, '-'),
+                            title: this.getTagTitle(tag),
+                            description: tagInfo.description || '',
+                            apis: grouped[tag].sort((a, b) => a.path.localeCompare(b.path))
+                        };
+                    }).sort((a, b) => a.title.localeCompare(b.title));
+                    
+                    this.totalApis = Object.values(grouped).reduce((sum, arr) => sum + arr.length, 0);
+                },
+                getTagTitle(tag) {
+                    const titleMap = {
+                        'user-controller': '用户管理',
+                        'document-controller': '文档管理',
+                        'folder-controller': '文件夹管理',
+                        'profile-controller': '个人中心',
+                        'collaboration-controller': '协同编辑',
+                        'discussion-controller': '讨论区',
+                        'analytics-controller': '数据分析',
+                        'search-controller': '搜索功能',
+                        'document-content-controller': '文档内容'
+                    };
+                    return titleMap[tag.toLowerCase()] || tag;
+                },
+                getMethodClass(method) {
+                    return `method-${method.toLowerCase()}`;
+                },
+                scrollToSection(sectionId) {
+                    const element = document.getElementById(sectionId);
+                    if (element) {
+                        element.scrollIntoView({ behavior: 'smooth' });
+                    }
+                },
+                openFullSwagger() {
+                    window.open('/swagger-ui/index.html', '_blank');
+                },
+                async testApi() {
+                    try {
+                        const response = await fetch('/api/profile/me?userId=1');
+                        const data = await response.json();
+                        alert('API连接成功！\n\n响应数据:\n' + JSON.stringify(data, null, 2));
+                    } catch (err) {
+                        alert('API测试失败: ' + err.message);
+                    }
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

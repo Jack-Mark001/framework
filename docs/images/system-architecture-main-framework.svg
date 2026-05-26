@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="640" viewBox="0 0 720 640" font-family="Microsoft YaHei, SimHei, PingFang SC, sans-serif">
+  <defs>
+    <style>
+      .layer-label { fill: #1a365d; font-size: 13px; font-weight: 600; }
+      .box-title { fill: #2d3748; font-size: 14px; font-weight: 600; }
+      .box-item { fill: #4a5568; font-size: 13px; }
+      .caption { fill: #2d3748; font-size: 14px; font-weight: 600; }
+      .layer-side { fill: #e2e8f0; stroke: #718096; stroke-width: 1.2; }
+      .content-area { fill: #f7fafc; stroke: #718096; stroke-width: 1.2; }
+      .inner-bar { fill: #edf2f7; stroke: #a0aec0; stroke-width: 1; }
+      .muted { fill: #718096; font-size: 12px; }
+    </style>
+  </defs>
+  <text x="360" y="28" text-anchor="middle" class="caption">&#x6587;&#x6863;&#x7ba1;&#x7406;&#x7cfb;&#x7edf; &#x2014; &#x4e3b;&#x8981;&#x6846;&#x67b6;&#x5206;&#x5c42;&#x67b6;&#x6784;</text>
+  <rect x="48" y="48" width="88" height="100" rx="4" class="layer-side"/>
+  <text x="92" y="88" text-anchor="middle" class="layer-label">&#x89c6;&#x56fe;&#x5c42;</text>
+  <text x="92" y="108" text-anchor="middle" class="layer-label" font-size="11">&#xff08;&#x524d;&#x7aef;&#xff09;</text>
+  <rect x="152" y="48" width="520" height="100" rx="4" class="content-area"/>
+  <text x="412" y="78" text-anchor="middle" class="box-item">Vue 3 &#xb7; Vue Router &#xb7; Pinia &#xb7; Element Plus &#xb7; ECharts &#xb7; Vite</text>
+  <rect x="168" y="88" width="488" height="44" rx="3" class="inner-bar"/>
+  <text x="412" y="115" text-anchor="middle" class="box-item">Axios&#xff08;/api &#x4ee3;&#x7406;&#x3001;JWT &#x8bf7;&#x6c42;&#x5934;&#xff09;</text>
+  <rect x="48" y="162" width="88" height="72" rx="4" class="layer-side"/>
+  <text x="92" y="192" text-anchor="middle" class="layer-label">&#x63a5;&#x53e3;&#x5c42;</text>
+  <text x="92" y="212" text-anchor="middle" class="layer-label" font-size="11">&#xff08;REST&#xff09;</text>
+  <rect x="152" y="162" width="520" height="72" rx="4" class="content-area"/>
+  <text x="412" y="192" text-anchor="middle" class="box-item">@RestController &#xb7; Spring Security + JWT &#xb7; GET / POST&#xff08;JSON&#x3001;multipart&#xff09;</text>
+  <text x="412" y="214" text-anchor="middle" class="muted">&#x5168;&#x5c40;&#x5f02;&#x5e38;&#x5904;&#x7406; &#xb7; SpringDoc&#xff08;&#x53ef;&#x9009;&#xff09;</text>
+  <rect x="48" y="248" width="88" height="64" rx="4" class="layer-side"/>
+  <text x="92" y="278" text-anchor="middle" class="layer-label">&#x4e1a;&#x52a1;&#x903b;&#x8f91;&#x5c42;</text>
+  <text x="92" y="296" text-anchor="middle" class="layer-label" font-size="10">&#xff08;Service&#xff09;</text>
+  <rect x="152" y="248" width="520" height="64" rx="4" class="content-area"/>
+  <text x="412" y="286" text-anchor="middle" class="box-title">Service / *ServiceImpl</text>
+  <rect x="48" y="326" width="88" height="56" rx="4" class="layer-side"/>
+  <text x="92" y="352" text-anchor="middle" class="layer-label">&#x6570;&#x636e;&#x8bbf;&#x95ee;&#x5c42;</text>
+  <text x="92" y="370" text-anchor="middle" class="layer-label" font-size="10">&#xff08;&#x6301;&#x4e45;&#x5316;&#xff09;</text>
+  <rect x="152" y="326" width="520" height="56" rx="4" class="content-area"/>
+  <text x="412" y="358" text-anchor="middle" class="box-item">MyBatis-Plus&#xff08;BaseMapper&#x3001;Entity &#x6620;&#x5c04;&#xff09;</text>
+  <rect x="48" y="396" width="88" height="56" rx="4" class="layer-side"/>
+  <text x="92" y="422" text-anchor="middle" class="layer-label">&#x6570;&#x636e;&#x5b58;&#x50a8;&#x5c42;</text>
+  <text x="92" y="440" text-anchor="middle" class="layer-label" font-size="10">&#xff08;&#x5b58;&#x50a8;&#xff09;</text>
+  <rect x="152" y="396" width="520" height="56" rx="4" class="content-area"/>
+  <text x="412" y="428" text-anchor="middle" class="box-item">MySQL 8 &#xb7; &#x672c;&#x5730;&#x6587;&#x4ef6;&#x76ee;&#x5f55;&#xff08;uploads / &#x9644;&#x4ef6;&#x8def;&#x5f84;&#xff09;</text>
+  <rect x="48" y="466" width="88" height="72" rx="4" class="layer-side"/>
+  <text x="92" y="492" text-anchor="middle" class="layer-label">&#x5de5;&#x5177;&#x4e0e;&#x8f85;&#x52a9;&#x5c42;</text>
+  <text x="92" y="512" text-anchor="middle" class="layer-label" font-size="10">&#xff08;&#x6a2a;&#x6392;&#xff09;</text>
+  <rect x="152" y="466" width="520" height="72" rx="4" class="content-area"/>
+  <text x="412" y="498" text-anchor="middle" class="box-item">&#x7edf;&#x4e00;&#x54cd;&#x5e94; Result&lt;T&gt; &#xb7; &#x6821;&#x9a8c;&#x4e0e;&#x5de5;&#x5177;&#x7c7b; &#xb7; &#x6587;&#x4ef6;&#x5b58;&#x50a8;&#x7b49;</text>
+  <text x="412" y="522" text-anchor="middle" class="muted">&#x4e0d;&#x5c55;&#x5f00;&#x5177;&#x4f53;&#x4e1a;&#x52a1;&#x5b50;&#x6a21;&#x5757;</text>
+  <text x="360" y="598" text-anchor="middle" class="caption">&#x56fe; 4-1 &#x7cfb;&#x7edf;&#x4e3b;&#x8981;&#x6846;&#x67b6;&#x67b6;&#x6784;&#x56fe;&#xff08;&#x524d;&#x540e;&#x7aef;&#x5206;&#x79bb;&#xff09;</text>
+</svg>

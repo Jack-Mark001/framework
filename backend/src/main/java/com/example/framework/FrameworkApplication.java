@@ -1,0 +1,15 @@
+package com.example.framework;
+
+import org.mybatis.spring.annotation.MapperScan;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.scheduling.annotation.EnableAsync;
+
+@SpringBootApplication
+@MapperScan("com.example.framework.mapper")
+@EnableAsync
+public class FrameworkApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(FrameworkApplication.class, args);
+    }
+}

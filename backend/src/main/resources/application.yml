@@ -1,0 +1,55 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: framework-backend
+  
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/framework_db?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: 123456
+  
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  mapper-locations: classpath*:/mapper/**/*.xml
+
+file:
+  upload:
+    path: ./uploads
+
+# DeepSeek API 配置（勿提交真实 Key）
+# 密钥须能被「启动后端 Java 进程」读到：同一 CMD 里 set 只对本次会话有效；
+# 用 IDE/Cursor 运行时需在运行配置的 Environment 里添加变量，或设为 Windows 用户/系统环境变量。
+# 兼容变量名（按顺序取第一个非空）：DEEPSEEK → deepseek → DASHSCOPE_API_KEY
+dashscope:
+  api-key: ${DEEPSEEK:${deepseek:${DASHSCOPE_API_KEY:}}}
+  model: deepseek-chat
+
+# JWT（生产环境务必改成足够长的随机密钥）
+jwt:
+  secret: "framework-dev-secret-change-in-production-use-long-random-string"
+  expiration-ms: 86400000
+
+# SpringDoc OpenAPI 配置
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha

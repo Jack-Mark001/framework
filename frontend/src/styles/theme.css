@@ -1,0 +1,90 @@
+/**
+ * 文档系统主题 — 白底 + 中性灰为主，品牌绿 (#2BB673) 作点缀
+ */
+:root {
+  --app-primary: #2bb673;
+  --app-primary-dark: #249c63;
+  --app-bg: #f4f6f9;
+  --app-card: #ffffff;
+  --app-accent: #13ce66;
+  --app-sidebar-bg: #ffffff;
+  --app-sidebar-border: #e8ecf1;
+  --app-text-strong: #0f172a;
+  --app-text-secondary: #64748b;
+  --app-border-subtle: rgba(15, 23, 42, 0.08);
+  --app-border-hover: rgba(15, 23, 42, 0.14);
+  --app-shadow-card: 0 8px 28px rgba(15, 23, 42, 0.08);
+  --app-shadow-soft: 0 1px 3px rgba(15, 23, 42, 0.06);
+
+  /* Element Plus：主色仍为绿，浅色链略收敛，避免界面「满眼绿」 */
+  --el-color-primary: #2bb673;
+  --el-color-primary-light-3: #56c48d;
+  --el-color-primary-light-5: #83d5ae;
+  --el-color-primary-light-7: #b1e7cf;
+  --el-color-primary-light-8: #c8eedb;
+  --el-color-primary-light-9: #e8f8ef;
+  --el-color-primary-dark-2: #249c63;
+
+  --el-bg-color-page: #f4f6f9;
+  --el-fill-color-blank: #ffffff;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background-color: var(--app-bg);
+  color: #303133;
+  -webkit-font-smoothing: antialiased;
+}
+
+.el-card {
+  --el-card-bg-color: var(--app-card);
+  border-radius: 12px;
+  border: 1px solid var(--app-border-subtle);
+  box-shadow: var(--app-shadow-soft) !important;
+}
+
+.el-card:hover {
+  border-color: var(--app-border-hover);
+}
+
+.el-table {
+  --el-table-border-color: var(--app-border-subtle);
+  --el-table-header-bg-color: #f8fafc;
+}
+
+.el-button--primary {
+  --el-button-hover-bg-color: var(--app-primary-dark);
+  --el-button-hover-border-color: var(--app-primary-dark);
+}
+
+.el-input__wrapper,
+.el-textarea__inner {
+  box-shadow: 0 0 0 1px var(--app-border-subtle) inset;
+}
+
+.el-input__wrapper:hover,
+.el-textarea__inner:hover {
+  box-shadow: 0 0 0 1px rgba(100, 116, 139, 0.35) inset;
+}
+
+.el-pagination.is-background .el-pager li.is-active {
+  background-color: var(--app-primary) !important;
+}
+
+.el-tabs--border-card {
+  border-radius: 12px;
+  overflow: hidden;
+  border-color: var(--app-border-subtle);
+}
+
+.el-tabs--border-card > .el-tabs__header {
+  background-color: #f8fafc;
+}
+
+.el-breadcrumb__inner.is-link:hover,
+.el-breadcrumb__inner a:hover {
+  color: var(--app-primary);
+}

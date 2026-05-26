@@ -1,0 +1,18 @@
+启动前端:cd F:\aaasomehomework\code\framework\framework\frontend
+npm run dev
+
+
+启动后端:cd F:\aaasomehomework\code\framework\framework\backend
+mvn clean spring-boot:run
+
+conda activate doc_system
+
+✅ PROJECT_DOCUMENTATION.md (16KB) - 🆕 完整项目文档（新创建，整合版）
+✅ DATABASE_ER_DIAGRAM.md (6.6KB) - 数据库ER图
+✅ DATABASE_QUICK_REFERENCE.md (8.5KB) - 数据库快速参考
+✅ DATABASE_RELATIONSHIPS.md (19.7KB) - 数据库关系说明
+✅ QUICK_REFERENCE.md (5.5KB) - 项目快速参考
+✅ IMPROVEMENTS.md (13.7KB) - 项目改进历史
+✅ DEPLOYMENT_GUIDE.md (12.4KB) - 部署指南
+✅ MODIFICATIONS_COMPLETED.md (6.3KB) - 修改清单
+✅ DOCUMENT_CLEANUP_REPORT.md (6.1KB) - 🆕 清理报告
