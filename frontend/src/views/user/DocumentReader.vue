@@ -162,7 +162,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Download, View, Document } from '@element-plus/icons-vue'
 import { getDocumentById, downloadDocument } from '@/api/document'
-import { getDocumentContent, saveDocumentContent } from '@/api/collaboration'
+import { getDocumentContent, saveDocumentContent } from '@/api/document'
 import { useUserStore } from '@/stores/user'
 
 const route = useRoute()

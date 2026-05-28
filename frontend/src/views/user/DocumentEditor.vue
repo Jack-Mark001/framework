@@ -5,9 +5,6 @@
         <div class="editor-header">
           <h3>{{ document.title || '文档编辑' }}</h3>
           <div class="editor-actions">
-            <el-tag v-for="editor in activeEditors" :key="editor.sessionId" type="info" size="small">
-              {{ editor.userName }} 正在编辑
-            </el-tag>
             <el-button type="primary" @click="saveDocument" :loading="saving">保存</el-button>
             <el-button @click="goBack">返回</el-button>
           </div>
@@ -35,7 +32,7 @@
 import { ref, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { getDocumentContent, saveDocumentContent, joinSession, leaveSession, getActiveEditors } from '@/api/collaboration'
+import { getDocumentContent, saveDocumentContent } from '@/api/document'
 import { usePageRefresh } from '@/composables/usePageRefresh'
 import { useUserStore } from '@/stores/user'
 
@@ -47,84 +44,8 @@ const document = ref({})
 const content = ref('')
 const saving = ref(false)
 const saveStatus = ref('')
-const activeEditors = ref([])
-let ws = null
-let sessionId = null
-let heartbeatTimer = null
 
 const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}')
-
-// 初始化WebSocket连接
-const initWebSocket = () => {
-  const wsUrl = `ws://localhost:8080/ws/collaboration`
-  ws = new WebSocket(wsUrl)
-
-  ws.onopen = () => {
-    console.log('WebSocket连接成功')
-    // 发送加入消息
-    ws.send(JSON.stringify({
-      type: 'join',
-      documentId: document.value.id,
-      userId: userInfo.id,
-      userName: userInfo.username
-    }))
-    
-    // 启动心跳
-    heartbeatTimer = setInterval(() => {
-      if (sessionId) {
-        ws.send(JSON.stringify({
-          type: 'heartbeat',
-          sessionId: sessionId
-        }))
-      }
-    }, 30000)
-  }
-
-  ws.onmessage = (event) => {
-    const data = JSON.parse(event.data)
-    handleWebSocketMessage(data)
-  }
-
-  ws.onerror = (error) => {
-    console.error('WebSocket错误:', error)
-  }
-
-  ws.onclose = () => {
-    console.log('WebSocket连接关闭')
-    clearInterval(heartbeatTimer)
-  }
-}
-
-// 处理WebSocket消息
-const handleWebSocketMessage = (data) => {
-  switch (data.type) {
-    case 'edit_update':
-      // 接收其他用户的编辑更新
-      if (data.userId !== userInfo.id.toString()) {
-        // 这里可以实现更复杂的冲突处理逻辑
-        console.log('收到其他用户的编辑更新')
-      }
-      break
-    case 'user_joined':
-      ElMessage.info(data.content)
-      loadActiveEditors()
-      break
-    case 'user_left':
-      ElMessage.info(data.content)
-      loadActiveEditors()
-      break
-  }
-}
-
-// 加载活跃编辑者
-const loadActiveEditors = async () => {
-  try {
-    const res = await getActiveEditors(document.value.id)
-    activeEditors.value = res.data || []
-  } catch (error) {
-    console.error('加载活跃编辑者失败:', error)
-  }
-}
 
 // 内容变化处理
 let saveTimer = null
@@ -208,43 +129,13 @@ const initEditor = async () => {
   
   // 加载文档内容
   await loadDocumentContent()
-  
-  // 加入协同编辑会话
-  sessionId = 'session_' + Date.now() + '_' + Math.random()
-  try {
-    await joinSession({
-      documentId: document.value.id,
-      userId: userInfo.id,
-      userName: userInfo.username,
-      sessionId: sessionId
-    })
-  } catch (error) {
-    console.error('加入会话失败:', error)
-  }
-  
-  // 初始化WebSocket
-  initWebSocket()
-  
-  // 加载活跃编辑者
-  await loadActiveEditors()
 }
 
 // 使用页面刷新Hook
 usePageRefresh(initEditor)
 
 onUnmounted(() => {
-  // 离开会话
-  if (sessionId) {
-    leaveSession(sessionId).catch(console.error)
-  }
-  
-  // 关闭WebSocket
-  if (ws) {
-    ws.close()
-  }
-  
   // 清除定时器
-  clearInterval(heartbeatTimer)
   clearTimeout(saveTimer)
 })
 </script>

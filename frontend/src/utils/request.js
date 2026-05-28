@@ -1,11 +1,30 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import router from '@/router'
+import { useUserStore } from '@/stores/user'
+
+let isRedirectingToLogin = false
 
 const request = axios.create({
   baseURL: '/api',
   timeout: 10000
 })
+
+function handleUnauthorized(message) {
+  if (isRedirectingToLogin) return
+  isRedirectingToLogin = true
+
+  ElMessage.error(message || '登录已过期，请重新登录')
+
+  const userStore = useUserStore()
+  userStore.logout()
+
+  router.push('/login').then(() => {
+    isRedirectingToLogin = false
+  }).catch(() => {
+    isRedirectingToLogin = false
+  })
+}
 
 request.interceptors.request.use(
   config => {
@@ -22,20 +41,14 @@ request.interceptors.request.use(
 
 request.interceptors.response.use(
   response => {
-    // 如果配置了skipErrorHandler,直接返回response
     if (response.config.skipErrorHandler) {
       return response.data
     }
-    
+
     const res = response.data
     if (res.code !== 200) {
       if (res.code === 401) {
-        ElMessage.error(res.message || '登录已过期，请重新登录')
-        localStorage.removeItem('token')
-        localStorage.removeItem('userInfo')
-        localStorage.removeItem('userRole')
-        localStorage.removeItem('username')
-        router.push('/login')
+        handleUnauthorized(res.message || '未登录或令牌无效')
         return Promise.reject(new Error(res.message || '未登录或令牌无效'))
       }
       ElMessage.error(res.message || '请求失败')
@@ -44,24 +57,12 @@ request.interceptors.response.use(
     return res
   },
   error => {
-    if (error.response && error.response.status === 401) {
-      ElMessage.error('登录已过期，请重新登录')
-      localStorage.removeItem('token')
-      localStorage.removeItem('userInfo')
-      localStorage.removeItem('userRole')
-      localStorage.removeItem('username')
-      router.push('/login')
-    } else if (error.response && error.response.data && error.response.data.code === 401) {
-      ElMessage.error(error.response.data.message || '登录已过期，请重新登录')
-      localStorage.removeItem('token')
-      localStorage.removeItem('userInfo')
-      localStorage.removeItem('userRole')
-      localStorage.removeItem('username')
-      router.push('/login')
+    if (error.response?.status === 401) {
+      handleUnauthorized('登录已过期，请重新登录')
+    } else if (error.response?.data?.code === 401) {
+      handleUnauthorized(error.response.data.message || '登录已过期，请重新登录')
     } else {
-      // 对于blob类型的响应,错误信息可能在不同格式
       if (error.config?.responseType === 'blob' && error.response?.data instanceof Blob) {
-        // 尝试读取blob中的错误信息
         const reader = new FileReader()
         reader.onload = () => {
           try {

@@ -167,3 +167,24 @@ export function getSearchSuggestions(keyword) {
     params: { keyword }
   })
 }
+
+/**
+ * 获取文档内容（在线阅读正文）
+ */
+export function getDocumentContent(documentId) {
+  return request({
+    url: `/document/content/${documentId}`,
+    method: 'get'
+  })
+}
+
+/**
+ * 保存文档内容（在线保存正文）
+ */
+export function saveDocumentContent(data) {
+  return request({
+    url: '/document/content',
+    method: 'post',
+    data
+  })
+}
