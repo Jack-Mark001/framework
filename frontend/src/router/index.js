@@ -30,7 +30,7 @@ const routes = [
         path: 'documents',
         name: 'DocumentManagement',
         component: () => import('@/views/user/DocumentManagement.vue'),
-        meta: { title: '文档管理' }
+        meta: { title: '文档' }
       },
       {
         path: 'upload/quick',

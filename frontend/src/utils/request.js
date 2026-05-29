@@ -56,26 +56,27 @@ request.interceptors.response.use(
     }
     return res
   },
-  error => {
+  async error => {
     if (error.response?.status === 401) {
       handleUnauthorized('登录已过期，请重新登录')
     } else if (error.response?.data?.code === 401) {
       handleUnauthorized(error.response.data.message || '登录已过期，请重新登录')
     } else {
+      // blob 响应出错时，尝试从 blob 中提取错误信息
       if (error.config?.responseType === 'blob' && error.response?.data instanceof Blob) {
-        const reader = new FileReader()
-        reader.onload = () => {
+        // 直接读 blob 为 text 会因 XHR responseType='blob' 导致 InvalidStateError
+        // 改用 Response + .text() 读取
+        try {
+          const text = await error.response.data.text()
           try {
-            const errorData = JSON.parse(reader.result)
+            const errorData = JSON.parse(text)
             ElMessage.error(errorData.message || '下载失败')
-          } catch (e) {
-            ElMessage.error('下载失败，请稍后重试')
+          } catch (_) {
+            ElMessage.error('下载失败')
           }
-        }
-        reader.onerror = () => {
+        } catch (_) {
           ElMessage.error('下载失败，请稍后重试')
         }
-        reader.readAsText(error.response.data)
       } else {
         const d = error.response?.data
         const serverMsg =

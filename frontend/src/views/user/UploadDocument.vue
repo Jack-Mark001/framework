@@ -72,7 +72,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onDeactivated } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { UploadFilled } from '@element-plus/icons-vue'
@@ -95,6 +95,11 @@ watch(
   },
   { immediate: true }
 )
+
+// 离开时清空，避免 keep-alive 缓存旧数据
+onDeactivated(() => {
+  resetForm()
+})
 
 const folderHint = computed(() => (folderId.value > 0 ? '（个人空间指定文件夹）' : ''))
 
@@ -202,7 +207,8 @@ async function submitUpload() {
         authorName: userInfo.username
       })
       ElMessage.success('上传成功')
-      router.push('/user/documents')
+      resetForm()
+      router.push('/user/space')
     } catch (e) {
       console.error(e)
     } finally {

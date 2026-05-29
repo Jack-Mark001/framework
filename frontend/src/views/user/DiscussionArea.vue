@@ -1,198 +1,172 @@
 <template>
   <div class="discussion-area">
-    <el-row :gutter="20">
-      <!-- 左侧：文档评论动态 + 自由讨论列表 -->
-      <el-col :span="8">
-        <el-card class="left-card">
-          <template #header>
-            <div class="card-header">
-              <span>讨论区</span>
-              <el-button type="primary" size="small" @click="openCreateDialog">
-                发起讨论
-              </el-button>
-            </div>
-          </template>
+    <!-- 顶部操作栏 -->
+    <div class="top-bar">
+      <div class="top-bar-left">
+        <h2>讨论区</h2>
+        <span class="subtitle">自由讨论 · 文档评论动态</span>
+      </div>
+      <div class="top-bar-right">
+        <el-input v-model="searchKeyword" placeholder="搜索讨论..." clearable class="search-input" />
+        <el-button type="primary" @click="openCreateDialog">
+          <el-icon><Edit /></el-icon> 发起讨论
+        </el-button>
+      </div>
+    </div>
 
+    <!-- 最新文档评论动态（横向滚动卡片） -->
+    <div class="feed-strip" v-if="documentCommentFeed.length > 0">
+      <div class="feed-strip-header">
+        <span class="feed-label">最新文档评论</span>
+        <span class="feed-count">{{ documentCommentFeed.length }} 条动态</span>
+      </div>
+      <div class="feed-cards">
+        <div
+          v-for="item in documentCommentFeed"
+          :key="'feed-' + item.commentId"
+          class="feed-card"
+          @click="goDocumentComment(item.documentId)"
+        >
+          <div class="feed-card-icon">
+            <el-icon :size="20"><ChatDotRound /></el-icon>
+          </div>
+          <div class="feed-card-body">
+            <div class="feed-card-user">{{ item.userName }} 评论了</div>
+            <div class="feed-card-doc">{{ item.documentTitle || '文档' }}</div>
+            <div class="feed-card-content">{{ item.content }}</div>
+            <div class="feed-card-time">{{ formatTime(item.createTime) }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 讨论列表（资讯风格卡片） -->
+    <div class="topic-feed">
+      <div v-if="topics.length === 0 && !searchKeyword" class="empty-state">
+        <el-empty description="还没有讨论，点击上方「发起讨论」开始吧" />
+      </div>
+
+      <div
+        v-for="topic in topics"
+        :key="topic.id"
+        class="topic-card"
+        @click="openTopic(topic)"
+      >
+        <div class="topic-card-left">
+          <div class="topic-avatar">
+            {{ (topic.creatorName || '?')[0] }}
+          </div>
+        </div>
+        <div class="topic-card-body">
+          <div class="topic-card-linked-doc" v-if="topic.documentName" @click.stop="goDocumentDetail(topic.documentId)">
+            <el-icon :size="14"><Document /></el-icon>
+            <span>{{ topic.documentName }}</span>
+            <el-icon :size="12"><ArrowRight /></el-icon>
+          </div>
+          <div class="topic-card-header">
+            <span class="topic-card-title">{{ topic.title }}</span>
+          </div>
+          <div class="topic-card-content" v-if="topic.content">
+            {{ topic.content }}
+          </div>
+          <div class="topic-card-footer">
+            <span class="footer-item">
+              <el-icon :size="14"><User /></el-icon>
+              {{ topic.creatorName }}
+            </span>
+            <span class="footer-item">
+              <el-icon :size="14"><Clock /></el-icon>
+              {{ formatTime(topic.createTime) }}
+            </span>
+            <span class="footer-item">
+              <el-icon :size="14"><ChatDotRound /></el-icon>
+              {{ topic.replyCount || 0 }} 回复
+            </span>
+            <span class="footer-item">
+              <el-icon :size="14"><View /></el-icon>
+              {{ topic.viewCount || 0 }} 浏览
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 分页 -->
+    <div class="pager-wrap" v-if="total > pageSize">
+      <el-pagination
+        background
+        layout="prev, pager, next"
+        :total="total"
+        :page-size="pageSize"
+        :current-page="currentPage"
+        @current-change="handlePageChange"
+      />
+    </div>
+
+    <!-- 讨论详情弹窗 -->
+    <el-dialog
+      v-model="showDetail"
+      :title="detailTopic?.title || '讨论详情'"
+      width="700px"
+      top="5vh"
+      destroy-on-close
+    >
+      <template v-if="detailTopic">
+        <div class="detail-meta">
+          <span class="detail-author">
+            <el-icon><User /></el-icon> {{ detailTopic.creatorName }}
+          </span>
+          <span>{{ formatTime(detailTopic.createTime) }}</span>
+          <span>{{ detailTopic.viewCount || 0 }} 浏览</span>
+          <span>{{ detailTopic.replyCount || 0 }} 回复</span>
+          <el-tag v-if="detailTopic.documentId" size="small" type="info" class="detail-tag" @click="goDocumentComment(detailTopic.documentId)">
+            查看关联文档
+          </el-tag>
+        </div>
+        <div class="detail-content" v-if="detailTopic.content">{{ detailTopic.content }}</div>
+
+        <el-divider />
+
+        <div class="detail-comments">
+          <div v-for="c in comments" :key="c.id" class="detail-comment-item">
+            <div class="comment-head">
+              <strong>{{ c.userName }}</strong>
+              <span class="comment-time">{{ formatTime(c.createTime) }}</span>
+            </div>
+            <div class="comment-text">{{ c.content }}</div>
+          </div>
+          <el-empty v-if="comments.length === 0" description="暂无回复，来说点什么吧" :image-size="80" />
+        </div>
+
+        <div class="reply-box">
           <el-input
-            v-model="searchKeyword"
-            placeholder="筛选讨论标题..."
-            clearable
-            style="margin-bottom: 12px"
+            v-model="replyText"
+            type="textarea"
+            :rows="3"
+            placeholder="写下你的回复..."
+            maxlength="1000"
+            show-word-limit
           />
+          <el-button type="primary" @click="submitReply" :loading="replying" style="margin-top:10px">
+            发表回复
+          </el-button>
+        </div>
+      </template>
+    </el-dialog>
 
-          <div class="section-label">最新文档评论</div>
-          <div class="feed-list">
-            <div
-              v-for="item in documentCommentFeed"
-              :key="'feed-' + item.commentId"
-              class="feed-item"
-              :class="{ active: selectedFeed?.commentId === item.commentId }"
-              @click="selectFeedItem(item)"
-            >
-              <div class="feed-doc">
-                <el-icon><Document /></el-icon>
-                <span class="feed-doc-title">{{ item.documentTitle || '文档' }}</span>
-              </div>
-              <div class="feed-snippet">{{ item.content }}</div>
-              <div class="feed-meta">
-                <span>{{ item.userName }}</span>
-                <span>{{ formatTime(item.createTime) }}</span>
-              </div>
-            </div>
-            <el-empty v-if="documentCommentFeed.length === 0" description="暂无文档评论" />
-          </div>
-
-          <el-divider />
-
-          <div class="section-label">自由讨论</div>
-          <div class="topic-list">
-            <div
-              v-for="topic in topics"
-              :key="topic.id"
-              class="topic-item"
-              :class="{ active: currentTopic?.id === topic.id && !selectedFeed }"
-              @click="selectTopic(topic)"
-            >
-              <div class="topic-title-row">
-                <span class="topic-title">{{ topic.title }}</span>
-                <el-tag v-if="topic.documentId" size="small" type="info">关联文档</el-tag>
-                <el-tag v-else size="small" type="success">独立讨论</el-tag>
-              </div>
-              <div class="topic-meta">
-                <span>{{ topic.creatorName }}</span>
-                <span>{{ formatTime(topic.createTime) }}</span>
-                <span>回复 {{ topic.replyCount }}</span>
-              </div>
-            </div>
-            <el-empty v-if="topics.length === 0" description="暂无讨论主题" />
-          </div>
-
-          <el-pagination
-            v-if="total > 0"
-            small
-            layout="prev, pager, next"
-            :total="total"
-            :page-size="pageSize"
-            :current-page="currentPage"
-            class="topic-pager"
-            @current-change="handlePageChange"
-          />
-        </el-card>
-      </el-col>
-
-      <!-- 右侧：详情 -->
-      <el-col :span="16">
-        <el-card v-if="selectedFeed" class="detail-card">
-          <template #header>
-            <div class="card-header detail-header">
-              <div>
-                <h3>文档评论动态</h3>
-                <div class="topic-info">
-                  <span class="meta-text">来自文档：</span>
-                  <el-link type="primary" @click="goDocumentComment(selectedFeed.documentId)">
-                    {{ selectedFeed.documentTitle || '查看文档' }}
-                  </el-link>
-                </div>
-              </div>
-              <el-button type="primary" @click="goDocumentComment(selectedFeed.documentId)">
-                进入该文档评论区
-              </el-button>
-            </div>
-          </template>
-
-          <div class="highlight-comment">
-            <div class="comment-header">
-              <strong>{{ selectedFeed.userName }}</strong>
-              <span class="comment-time">{{ formatTime(selectedFeed.createTime) }}</span>
-            </div>
-            <div class="comment-body">{{ selectedFeed.content }}</div>
-          </div>
-
-          <el-alert
-            type="info"
-            :closable="false"
-            show-icon
-            title="此处仅展示单条动态；完整评论区仅显示该文档下的全部评论。"
-          />
-        </el-card>
-
-        <el-card v-else-if="currentTopic" class="detail-card">
-          <template #header>
-            <div class="card-header detail-header">
-              <div>
-                <h3>{{ currentTopic.title }}</h3>
-                <div class="topic-info" v-if="currentTopic.content">
-                  <p class="topic-body">{{ currentTopic.content }}</p>
-                </div>
-                <div class="topic-info">
-                  <el-tag v-if="currentTopic.documentId" size="small">{{ currentTopic.documentName || '已关联文档' }}</el-tag>
-                  <el-tag v-else size="small" type="success">未关联文档</el-tag>
-                  <span class="meta-text">发起人：{{ currentTopic.creatorName }}</span>
-                  <span class="meta-text">浏览 {{ currentTopic.viewCount }}</span>
-                  <span class="meta-text">回复 {{ currentTopic.replyCount }}</span>
-                </div>
-              </div>
-              <el-button
-                v-if="currentTopic.documentId"
-                type="primary"
-                @click="goDocumentComment(currentTopic.documentId)"
-              >
-                文档评论区
-              </el-button>
-              <el-button
-                v-if="canDeleteCurrentTopic"
-                type="danger"
-                plain
-                @click="handleDeleteTopic"
-              >
-                删除主题
-              </el-button>
-            </div>
-          </template>
-
-          <div class="comment-list">
-            <div v-for="comment in comments" :key="comment.id" class="comment-item">
-              <div class="comment-header">
-                <strong>{{ comment.userName }}</strong>
-                <span class="comment-time">{{ formatTime(comment.createTime) }}</span>
-              </div>
-              <div class="comment-content">{{ comment.content }}</div>
-            </div>
-            <el-empty v-if="comments.length === 0" description="暂无回复" />
-          </div>
-
-          <div class="comment-input">
-            <el-input
-              v-model="newComment"
-              type="textarea"
-              :rows="3"
-              placeholder="发表你的看法..."
-            />
-            <el-button type="primary" @click="submitComment" :loading="submitting" style="margin-top: 10px">
-              发表评论
-            </el-button>
-          </div>
-        </el-card>
-
-        <el-empty v-else description="请选择左侧一条动态或讨论主题" />
-      </el-col>
-    </el-row>
-
-    <el-dialog v-model="showCreateDialog" title="发起讨论" width="520px" @closed="resetCreateForm">
-      <el-form :model="createForm" label-width="96px">
+    <!-- 发起讨论弹窗 -->
+    <el-dialog v-model="showCreateDialog" title="发起讨论" width="520px" destroy-on-close @closed="resetCreateForm">
+      <el-form :model="createForm" label-width="80px">
         <el-form-item label="标题" required>
-          <el-input v-model="createForm.title" placeholder="讨论标题" maxlength="200" show-word-limit />
-        </el-form-item>
-        <el-form-item label="正文">
-          <el-input v-model="createForm.content" type="textarea" :rows="4" placeholder="可选：补充背景说明" />
+          <el-input v-model="createForm.title" placeholder="讨论主题" maxlength="200" show-word-limit />
         </el-form-item>
         <el-form-item label="关联文档">
           <el-select
             v-model="createForm.documentId"
-            placeholder="不选则表示独立讨论；可选已通过审核的文档"
+            placeholder="选择文档（可选）"
             clearable
             filterable
-            style="width: 100%"
+            style="width:100%"
           >
             <el-option
               v-for="doc in approvedDocuments"
@@ -202,28 +176,27 @@
             />
           </el-select>
         </el-form-item>
+        <el-form-item label="正文">
+          <el-input v-model="createForm.content" type="textarea" :rows="6" placeholder="补充说明（可选）" maxlength="5000" show-word-limit />
+        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="showCreateDialog = false">取消</el-button>
-        <el-button type="primary" @click="submitCreateTopic" :loading="creating">创建</el-button>
+        <el-button type="primary" @click="submitCreateTopic" :loading="creating">发布</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Document } from '@element-plus/icons-vue'
+import { Edit, ChatDotRound, User, Clock, View, Document, ArrowRight } from '@element-plus/icons-vue'
 import {
-  pageTopics,
-  createTopic as createTopicApi,
-  getTopic,
-  getComments,
-  addComment,
-  getRecentDocumentComments,
-  deleteTopic as deleteTopicApi
+  pageTopics, createTopic as createTopicApi,
+  getTopic, getComments, addComment,
+  getRecentDocumentComments, deleteTopic as deleteTopicApi
 } from '@/api/discussion'
 import { getDocumentList } from '@/api/document'
 import { usePageRefresh } from '@/composables/usePageRefresh'
@@ -231,61 +204,45 @@ import { usePageRefresh } from '@/composables/usePageRefresh'
 const router = useRouter()
 const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}')
 
+// 讨论列表
 const topics = ref([])
 const total = ref(0)
 const currentPage = ref(1)
 const pageSize = ref(10)
 const searchKeyword = ref('')
-const currentTopic = ref(null)
-const selectedFeed = ref(null)
 
+// 文档评论动态
 const documentCommentFeed = ref([])
-const comments = ref([])
-const newComment = ref('')
-const submitting = ref(false)
 
+// 详情弹窗
+const showDetail = ref(false)
+const detailTopic = ref(null)
+const comments = ref([])
+const replyText = ref('')
+const replying = ref(false)
+
+// 创建弹窗
 const showCreateDialog = ref(false)
 const creating = ref(false)
-const createForm = ref({
-  title: '',
-  content: '',
-  documentId: null
-})
+const createForm = ref({ title: '', content: '', documentId: null })
 const approvedDocuments = ref([])
 
-const canDeleteCurrentTopic = computed(() => {
-  const t = currentTopic.value
-  if (!t?.id) return false
-  if (String(userInfo.role || '').toLowerCase() === 'admin') return true
-  const uid = userInfo.id != null ? Number(userInfo.id) : NaN
-  const cid = t.creatorId != null ? Number(t.creatorId) : NaN
-  return Number.isFinite(uid) && Number.isFinite(cid) && uid === cid
-})
-
 let keywordDebounce = null
-watch(
-  () => searchKeyword.value,
-  () => {
-    if (keywordDebounce) clearTimeout(keywordDebounce)
-    keywordDebounce = setTimeout(() => {
-      currentPage.value = 1
-      loadTopics()
-    }, 400)
-  }
-)
+watch(searchKeyword, () => {
+  clearTimeout(keywordDebounce)
+  keywordDebounce = setTimeout(() => { currentPage.value = 1; loadTopics() }, 400)
+})
 
 const loadFeed = async () => {
   try {
-    const res = await getRecentDocumentComments({ limit: 30 })
+    const res = await getRecentDocumentComments({ limit: 12 })
     documentCommentFeed.value = res.data || []
-  } catch (e) {
-    console.error(e)
-  }
+  } catch (_) {}
 }
 
 const loadTopics = async () => {
   try {
-    const kw = (searchKeyword.value || '').trim()
+    const kw = searchKeyword.value.trim()
     const res = await pageTopics({
       current: currentPage.value,
       size: pageSize.value,
@@ -293,367 +250,231 @@ const loadTopics = async () => {
     })
     topics.value = res.data.records || []
     total.value = res.data.total || 0
-  } catch (error) {
-    console.error('加载讨论列表失败:', error)
-  }
+  } catch (_) {}
 }
 
-const loadApprovedDocuments = async () => {
-  try {
-    const res = await getDocumentList({ status: 'approved' })
-    approvedDocuments.value = res.data || []
-  } catch (e) {
-    console.error(e)
-  }
-}
-
-const selectFeedItem = (item) => {
-  selectedFeed.value = item
-  currentTopic.value = null
-  comments.value = []
-  newComment.value = ''
-}
-
-const selectTopic = async (topic) => {
-  selectedFeed.value = null
+const openTopic = async (topic) => {
   try {
     const res = await getTopic(topic.id)
-    currentTopic.value = res.data
-    await loadComments(topic.id)
+    detailTopic.value = res.data
+    showDetail.value = true
+    const cres = await getComments(topic.id)
+    comments.value = cres.data || []
+    replyText.value = ''
   } catch (e) {
-    console.error(e)
-    currentTopic.value = null
-    comments.value = []
-    ElMessage.error(e?.message || '无法打开该主题')
+    ElMessage.error(e?.message || '无法打开')
   }
 }
 
-const loadComments = async (topicId) => {
+const submitReply = async () => {
+  if (!replyText.value.trim()) { ElMessage.warning('请输入内容'); return }
+  replying.value = true
   try {
-    const res = await getComments(topicId)
-    comments.value = res.data || []
-  } catch (error) {
-    console.error('加载评论失败:', error)
-  }
-}
-
-const submitComment = async () => {
-  if (!newComment.value.trim()) {
-    ElMessage.warning('请输入评论内容')
-    return
-  }
-  if (!userInfo.id) {
-    ElMessage.error('请先登录')
-    return
-  }
-
-  submitting.value = true
-  try {
-    await addComment({
-      topicId: currentTopic.value.id,
-      content: newComment.value,
-      parentId: 0
-    })
-    ElMessage.success('评论成功')
-    newComment.value = ''
-    await loadComments(currentTopic.value.id)
-    try {
-      const tr = await getTopic(currentTopic.value.id, { recordView: false })
-      if (tr?.data) currentTopic.value = tr.data
-    } catch (_) { /* ignore */ }
-    await loadTopics()
-    await loadFeed()
-  } catch (error) {
-    ElMessage.error(error?.response?.data?.message || '评论失败')
-    console.error(error)
-  } finally {
-    submitting.value = false
-  }
+    await addComment({ topicId: detailTopic.value.id, content: replyText.value, parentId: 0 })
+    ElMessage.success('回复成功')
+    replyText.value = ''
+    const cres = await getComments(detailTopic.value.id)
+    comments.value = cres.data || []
+    // refresh topic meta
+    const tr = await getTopic(detailTopic.value.id, { recordView: false })
+    if (tr?.data) detailTopic.value = tr.data
+    loadTopics(); loadFeed()
+  } catch (e) {
+    ElMessage.error(e?.response?.data?.message || '回复失败')
+  } finally { replying.value = false }
 }
 
 const submitCreateTopic = async () => {
-  if (!createForm.value.title?.trim()) {
-    ElMessage.warning('请填写讨论标题')
-    return
-  }
-
+  if (!createForm.value.title?.trim()) { ElMessage.warning('请输入标题'); return }
   creating.value = true
   try {
-    const docId = createForm.value.documentId
-    const selectedDoc = docId ? approvedDocuments.value.find((d) => d.id === docId) : null
+    const docId = createForm.value.documentId || null
+    const selectedDoc = docId ? approvedDocuments.value.find(d => d.id === docId) : null
     await createTopicApi({
       title: createForm.value.title.trim(),
       content: createForm.value.content?.trim() || null,
-      documentId: docId || null,
+      documentId: docId,
       documentName: selectedDoc?.title || null
     })
-    ElMessage.success('创建成功')
+    ElMessage.success('发布成功')
     showCreateDialog.value = false
     resetCreateForm()
-    await loadTopics()
-  } catch (error) {
-    ElMessage.error(error?.response?.data?.message || '创建失败')
-    console.error(error)
-  } finally {
-    creating.value = false
-  }
+    loadTopics()
+  } catch (e) {
+    ElMessage.error(e?.response?.data?.message || '创建失败')
+  } finally { creating.value = false }
 }
 
 const openCreateDialog = () => {
   showCreateDialog.value = true
-  loadApprovedDocuments()
+  // 加载可选文档列表
+  getDocumentList({ status: 'approved' }).then(res => {
+    approvedDocuments.value = res.data || []
+  }).catch(() => {})
 }
-
-const resetCreateForm = () => {
-  createForm.value = { title: '', content: '', documentId: null }
-}
+const resetCreateForm = () => { createForm.value = { title: '', content: '', documentId: null } }
 
 const goDocumentComment = (documentId) => {
   if (!documentId) return
   router.push(`/user/document/${documentId}/comment`)
 }
-
-const handleDeleteTopic = async () => {
-  if (!currentTopic.value?.id || !canDeleteCurrentTopic.value) return
-  try {
-    await ElMessageBox.confirm('删除主题将一并逻辑删除其下评论展示，确定删除？', '提示', {
-      type: 'warning',
-      confirmButtonText: '删除',
-      cancelButtonText: '取消'
-    })
-    await deleteTopicApi(currentTopic.value.id)
-    ElMessage.success('已删除')
-    currentTopic.value = null
-    comments.value = []
-    await loadTopics()
-  } catch (e) {
-    if (e !== 'cancel') {
-      ElMessage.error(e?.message || '删除失败')
-    }
-  }
+const goDocumentDetail = (documentId) => {
+  if (!documentId) return
+  router.push(`/user/document/${documentId}/read`)
 }
 
-const handlePageChange = (page) => {
-  currentPage.value = page
-  loadTopics()
-}
+const handlePageChange = (page) => { currentPage.value = page; loadTopics() }
 
 const formatTime = (time) => {
   if (!time) return ''
   const date = new Date(time)
   const now = new Date()
   const diff = now - date
-
   if (diff < 60000) return '刚刚'
   if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`
   if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`
+  if (diff < 604800000) return `${Math.floor(diff / 86400000)}天前`
   return date.toLocaleDateString()
 }
 
-const refreshPage = () => {
-  loadTopics()
-  loadFeed()
-}
-
+const refreshPage = () => { loadTopics(); loadFeed() }
 usePageRefresh(refreshPage)
-loadTopics()
-loadFeed()
+loadTopics(); loadFeed()
 </script>
 
 <style scoped>
 .discussion-area {
   padding: 0;
-  max-width: 1200px;
+  max-width: 860px;
   margin: 0 auto;
 }
 
-.left-card {
-  margin-bottom: 12px;
-}
-
-.card-header {
+/* ---- Top Bar ---- */
+.top-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-}
-
-.detail-header {
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.section-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--el-text-color-secondary);
-  margin-bottom: 8px;
-}
-
-.feed-list,
-.topic-list {
-  max-height: 280px;
-  overflow-y: auto;
-}
-
-.feed-item {
-  padding: 10px;
-  border-radius: 8px;
-  border: 1px solid var(--app-border-subtle, #ebeef5);
-  margin-bottom: 8px;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.feed-item:hover {
-  background: #f5f7fa;
-}
-
-.feed-item.active {
-  border-color: var(--el-color-primary);
-  background: #ecf5ff;
-}
-
-.feed-doc {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: var(--el-color-primary);
-  margin-bottom: 6px;
-}
-
-.feed-doc-title {
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.feed-snippet {
-  font-size: 13px;
-  color: #606266;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.feed-meta {
-  display: flex;
-  gap: 12px;
-  font-size: 12px;
-  color: #909399;
-  margin-top: 6px;
-}
-
-.topic-item {
-  padding: 12px;
-  border-bottom: 1px solid #ebeef5;
-  cursor: pointer;
-  transition: background-color 0.3s;
-}
-
-.topic-item:hover {
-  background-color: #f5f7fa;
-}
-
-.topic-item.active {
-  background-color: #ecf5ff;
-  border-left: 3px solid var(--el-color-primary);
-}
-
-.topic-title-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-
-.topic-title {
-  font-weight: bold;
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.topic-meta {
-  display: flex;
-  gap: 12px;
-  font-size: 12px;
-  color: #909399;
-}
-
-.topic-info {
-  margin-top: 10px;
-  display: flex;
+  margin-bottom: 24px;
   flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
+  gap: 12px;
 }
+.top-bar-left h2 { margin: 0; font-size: 22px; font-weight: 700; color: #1e293b; }
+.subtitle { font-size: 13px; color: #94a3b8; margin-left: 4px; }
+.top-bar-right { display: flex; gap: 10px; align-items: center; }
+.search-input { width: 200px; }
 
-.topic-body {
-  width: 100%;
-  margin: 0;
-  font-size: 14px;
-  color: #606266;
-  line-height: 1.6;
-}
-
-.meta-text {
-  font-size: 12px;
-  color: #909399;
-}
-
-.comment-list {
-  max-height: 400px;
-  overflow-y: auto;
-  margin-bottom: 20px;
-}
-
-.comment-item {
-  padding: 15px;
-  border-bottom: 1px solid #ebeef5;
-}
-
-.comment-header {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-
-.comment-time {
-  font-size: 12px;
-  color: #909399;
-}
-
-.comment-content {
-  line-height: 1.6;
-}
-
-.highlight-comment {
-  padding: 16px;
+/* ---- Feed Strip ---- */
+.feed-strip { margin-bottom: 28px; }
+.feed-strip-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.feed-label { font-size: 15px; font-weight: 600; color: #334155; }
+.feed-count { font-size: 12px; color: #94a3b8; }
+.feed-cards { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px; }
+.feed-cards::-webkit-scrollbar { height: 4px; }
+.feed-cards::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 2px; }
+.feed-card {
+  flex: 0 0 280px;
   background: #f8fafc;
-  border-radius: 8px;
-  margin-bottom: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  gap: 12px;
 }
-
-.comment-body {
-  line-height: 1.7;
-  color: #303133;
+.feed-card:hover { border-color: #2BB673; background: #f0fdf4; transform: translateY(-1px); }
+.feed-card-icon { color: #2BB673; flex-shrink: 0; margin-top: 2px; }
+.feed-card-body { flex: 1; min-width: 0; }
+.feed-card-user { font-size: 12px; color: #64748b; }
+.feed-card-doc { font-size: 14px; font-weight: 600; color: #1e293b; margin: 2px 0 4px; }
+.feed-card-content {
+  font-size: 13px; color: #64748b;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
+.feed-card-time { font-size: 11px; color: #94a3b8; margin-top: 6px; }
 
-.comment-input {
-  border-top: 1px solid #ebeef5;
-  padding-top: 20px;
+/* ---- Topic Cards ---- */
+.topic-feed { display: flex; flex-direction: column; gap: 12px; }
+.topic-card {
+  display: flex;
+  gap: 16px;
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
 }
-
-.topic-pager {
-  margin-top: 12px;
-  justify-content: center;
+.topic-card:hover {
+  border-color: #2BB673;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+  transform: translateX(4px);
 }
+.topic-avatar {
+  width: 40px; height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2BB673, #249c63);
+  color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 16px;
+  flex-shrink: 0;
+}
+.topic-card-body { flex: 1; min-width: 0; }
+.topic-card-linked-doc {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; color: #0ea5e9;
+  background: #f0f9ff; border: 1px solid #bae6fd;
+  padding: 3px 10px; border-radius: 6px;
+  margin-bottom: 8px; cursor: pointer;
+  transition: all 0.2s;
+}
+.topic-card-linked-doc:hover { background: #e0f2fe; border-color: #7dd3fc; }
+.topic-card-linked-doc span {
+  max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.topic-card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.topic-card-title { font-size: 16px; font-weight: 600; color: #1e293b; }
+.topic-card-content {
+  font-size: 14px; color: #64748b; line-height: 1.5;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  margin-bottom: 10px;
+}
+.topic-card-footer {
+  display: flex; gap: 16px; flex-wrap: wrap;
+  font-size: 13px; color: #94a3b8;
+}
+.footer-item { display: flex; align-items: center; gap: 4px; }
 
-.detail-card h3 {
-  margin: 0 0 8px;
+/* ---- Pager ---- */
+.pager-wrap { display: flex; justify-content: center; margin-top: 28px; }
+
+/* ---- Detail Dialog ---- */
+.detail-meta {
+  display: flex; gap: 14px; align-items: center;
+  font-size: 13px; color: #64748b; flex-wrap: wrap; margin-bottom: 12px;
+}
+.detail-author { font-weight: 600; color: #334155; }
+.detail-tag { cursor: pointer; }
+.detail-content {
+  background: #f8fafc; border-radius: 10px; padding: 16px;
+  font-size: 14px; line-height: 1.7; color: #334155; white-space: pre-wrap;
+}
+.detail-comments { max-height: 360px; overflow-y: auto; }
+.detail-comment-item {
+  padding: 14px 0; border-bottom: 1px solid #f1f5f9;
+}
+.comment-head { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.comment-time { font-size: 12px; color: #94a3b8; }
+.comment-text { font-size: 14px; line-height: 1.6; color: #334155; }
+.reply-box { margin-top: 16px; padding-top: 16px; border-top: 1px solid #e2e8f0; }
+
+/* ---- Empty ---- */
+.empty-state { padding: 60px 0; }
+
+@media (max-width: 768px) {
+  .top-bar { flex-direction: column; align-items: flex-start; }
+  .top-bar-right { width: 100%; }
+  .search-input { flex: 1; }
+  .topic-card-footer { gap: 8px; font-size: 12px; }
 }
 </style>

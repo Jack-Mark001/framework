@@ -30,7 +30,7 @@
 
       <!-- 用户列表 -->
       <el-table :data="userList" border stripe>
-        <el-table-column prop="id" label="ID" width="80" />
+        <el-table-column type="index" label="序号" width="70" :index="(i) => (currentPage - 1) * pageSize + i + 1" />
         <el-table-column prop="username" label="用户名" />
         <el-table-column prop="email" label="邮箱" />
         <el-table-column prop="phone" label="手机号" />

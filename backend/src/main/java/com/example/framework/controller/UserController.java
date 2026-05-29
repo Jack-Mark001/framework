@@ -139,8 +139,9 @@ public class UserController {
         // 只查询未删除的用户
         queryWrapper.eq("deleted", 0);
         
-        // 按创建时间倒序排列
-        queryWrapper.orderByDesc("create_time");
+        // admin 排最前，其余按注册时间从早到晚
+        queryWrapper.orderBy(true, false, "role='admin'");
+        queryWrapper.orderByAsc("create_time");
         
         Page<User> userPage = userService.page(page, queryWrapper);
         return Result.success(userPage);

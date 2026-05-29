@@ -23,7 +23,7 @@
         </el-menu-item>
         <el-menu-item index="/user/documents">
           <el-icon><Document /></el-icon>
-          <span>文档管理</span>
+          <span>文档</span>
         </el-menu-item>
         <el-menu-item index="/user/upload">
           <el-icon><Upload /></el-icon>

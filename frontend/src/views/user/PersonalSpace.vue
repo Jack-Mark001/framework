@@ -1,9 +1,9 @@
 <template>
   <div class="personal-space">
     <el-row :gutter="20">
-      <!-- 左侧文件夹树 -->
-      <el-col :span="6">
-        <el-card>
+      <!-- 左侧：文件夹 + 存储 -->
+      <el-col :span="5">
+        <el-card class="side-card">
           <template #header>
             <div class="card-header">
               <span>我的文件夹</span>
@@ -19,7 +19,7 @@
             default-expand-all
             @node-click="handleNodeClick"
           >
-            <template #default="{ node, data }">
+            <template #default="{ node }">
               <span class="tree-node">
                 <el-icon><Folder /></el-icon>
                 <span>{{ node.label }}</span>
@@ -27,68 +27,81 @@
             </template>
           </el-tree>
         </el-card>
-
-        <!-- 存储空间 -->
-        <el-card style="margin-top: 20px;">
-          <template #header>
-            <span>存储空间</span>
-          </template>
-          <div class="storage-info">
-            <el-progress :percentage="storageUsage" :color="customColors" />
-            <div class="storage-text">
-              已使用 {{ usedStorage }} / {{ totalStorage }}
-            </div>
+        <el-card class="side-card" style="margin-top:16px">
+          <template #header><span>快捷入口</span></template>
+          <div class="quick-actions">
+            <el-button type="primary" @click="$router.push('/user/upload')">
+              <el-icon><Upload /></el-icon> 上传文档
+            </el-button>
+            <el-button @click="$router.push('/user/upload/quick')">
+              <el-icon><MagicStick /></el-icon> 极速上传
+            </el-button>
           </div>
         </el-card>
       </el-col>
 
-      <!-- 右侧文件列表 -->
-      <el-col :span="18">
+      <!-- 右侧：我的文档列表 -->
+      <el-col :span="19">
         <el-card>
           <template #header>
             <div class="card-header">
               <span>{{ currentFolderName }}</span>
-              <div>
-                <el-button type="primary" @click="handleUpload">
-                  <el-icon><Upload /></el-icon>
-                  上传文件
-                </el-button>
-                <el-button @click="handleRefresh">
-                  <el-icon><Refresh /></el-icon>
-                </el-button>
-              </div>
+              <el-button size="small" @click="loadDocuments">
+                <el-icon><Refresh /></el-icon> 刷新
+              </el-button>
             </div>
           </template>
 
-          <!-- 文件列表 -->
-          <el-table :data="fileList" border stripe>
-            <el-table-column type="selection" width="55" />
-            <el-table-column label="名称" min-width="200">
+          <!-- 状态筛选 -->
+          <el-radio-group v-model="filterStatus" size="small" @change="loadDocuments" style="margin-bottom:16px">
+            <el-radio-button value="">全部</el-radio-button>
+            <el-radio-button value="draft">草稿</el-radio-button>
+            <el-radio-button value="pending">待审核</el-radio-button>
+            <el-radio-button value="approved">已通过</el-radio-button>
+            <el-radio-button value="rejected">已拒绝</el-radio-button>
+          </el-radio-group>
+
+          <!-- 文档表格 -->
+          <el-table :data="documentList" border stripe v-loading="loading" size="small">
+            <el-table-column prop="title" label="标题" min-width="200" show-overflow-tooltip />
+            <el-table-column prop="category" label="分类" width="100">
               <template #default="{ row }">
-                <div class="file-name">
-                  <el-icon><getFileIcon(row.type) /></el-icon>
-                  <span>{{ row.name }}</span>
-                </div>
+                <el-tag size="small">{{ row.category || '其他' }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="size" label="大小" width="120" />
-            <el-table-column prop="updateTime" label="修改时间" width="180" />
-            <el-table-column label="操作" width="200">
+            <el-table-column prop="status" label="状态" width="90">
               <template #default="{ row }">
-                <el-button size="small" type="primary" link @click="handleDownload(row)">下载</el-button>
-                <el-button size="small" type="primary" link @click="handleRename(row)">重命名</el-button>
+                <el-tag :type="statusType(row.status)" size="small">{{ statusName(row.status) }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="viewCount" label="浏览" width="70" align="right" />
+            <el-table-column prop="createTime" label="创建" width="100">
+              <template #default="{ row }">{{ fmtDate(row.createTime) }}</template>
+            </el-table-column>
+            <el-table-column label="操作" width="260" fixed="right">
+              <template #default="{ row }">
+                <el-button size="small" type="primary" link @click="handleView(row)">查看</el-button>
+                <el-button size="small" type="success" link @click="handleDownload(row)">下载</el-button>
                 <el-button
-                  v-if="canDeleteFile(row)"
-                  size="small"
-                  type="danger"
-                  link
-                  @click="handleDelete(row)"
-                >
-                  删除
-                </el-button>
+                  v-if="row.status === 'draft'"
+                  size="small" type="warning" link
+                  @click="handleSubmit(row)"
+                >提交审核</el-button>
+                <el-button size="small" type="danger" link @click="handleDelete(row)">删除</el-button>
               </template>
             </el-table-column>
           </el-table>
+
+          <div style="display:flex;justify-content:flex-end;margin-top:16px">
+            <el-pagination
+              v-model:current-page="currentPage"
+              v-model:page-size="pageSize"
+              :total="total"
+              layout="total, prev, pager, next"
+              @current-change="loadDocuments"
+              small
+            />
+          </div>
         </el-card>
       </el-col>
     </el-row>
@@ -96,309 +109,132 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Folder, Upload, Refresh, Document, Picture, VideoPlay, Files } from '@element-plus/icons-vue'
-import { getFolderList, createFolder, renameFolder, deleteFolder } from '@/api/folder'
-import { getDocumentPage, uploadDocument, deleteDocument, downloadDocument } from '@/api/document'
+import { Plus, Folder, Upload, Refresh, MagicStick } from '@element-plus/icons-vue'
+import { getFolderList, createFolder } from '@/api/folder'
+import { getDocumentPage, deleteDocument, downloadDocument, submitForAudit } from '@/api/document'
 import { usePageRefresh } from '@/composables/usePageRefresh'
-import { canDeleteDocument } from '@/utils/documentPermissions'
 
 const router = useRouter()
-const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}')
 
-const canDeleteFile = (row) => row?.raw && canDeleteDocument(row.raw, userInfo)
+const userInfo = computed(() => {
+  try { return JSON.parse(localStorage.getItem('userInfo') || '{}') } catch { return {} }
+})
 
-const treeProps = {
-  children: 'children',
-  label: 'name'
-}
+const treeProps = { children: 'children', label: 'name' }
 
 const folderTree = ref([])
 const currentFolderId = ref(0)
-const currentFolderName = ref('全部文件')
-const fileList = ref([])
+const currentFolderName = ref('我的全部文档')
+const documentList = ref([])
+const currentPage = ref(1)
+const pageSize = ref(15)
+const total = ref(0)
 const loading = ref(false)
+const filterStatus = ref('')
 
-const storageUsage = ref(0)
-const usedStorage = ref('0 MB')
-const totalStorage = ref('10 GB')
+const statusName = (s) => ({ draft:'草稿', pending:'待审核', approved:'已通过', rejected:'已拒绝', archived:'已归档' }[s] || s)
+const statusType = (s) => ({ draft:'info', pending:'warning', approved:'success', rejected:'danger', archived:'' }[s] || '')
 
-const customColors = [
-  { color: '#2BB673', percentage: 50 },
-  { color: '#0ea5e9', percentage: 80 },
-  { color: '#64748b', percentage: 100 }
-]
+const fmtDate = (d) => {
+  if (!d) return '-'
+  const t = new Date(d)
+  return `${t.getMonth()+1}-${String(t.getDate()).padStart(2,'0')}`
+}
 
-// 加载文件夹树
+// 加载文件夹
 const loadFolders = async () => {
   try {
-    const res = await getFolderList(userInfo.id, null)
-    folderTree.value = [
-      {
-        id: 0,
-        name: '全部文件',
-        children: res.data || []
-      }
-    ]
-  } catch (error) {
-    console.error('加载文件夹失败:', error)
-  }
+    const uid = userInfo.value.id
+    if (!uid) return
+    const res = await getFolderList(uid, null)
+    folderTree.value = [{ id: 0, name: '全部文件', children: res.data || [] }]
+  } catch (e) { console.error('加载文件夹失败:', e) }
 }
 
-// 加载文件列表
-const loadFiles = async () => {
+// 加载文档
+const loadDocuments = async () => {
   loading.value = true
   try {
+    const uid = userInfo.value.id
+    if (!uid) { documentList.value = []; total.value = 0; return }
+
     const params = {
-      current: 1,
-      size: 100,
+      current: currentPage.value,
+      size: pageSize.value,
+      authorId: uid   // 只看自己的
     }
-    
-    if (currentFolderId.value > 0) {
-      params.folderId = currentFolderId.value
-    }
-    
+    if (filterStatus.value) params.status = filterStatus.value
+    if (currentFolderId.value > 0) params.folderId = currentFolderId.value
+
     const res = await getDocumentPage(params)
-    fileList.value = (res.data.records || []).map(doc => ({
-      id: doc.id,
-      name: doc.fileName,
-      type: getFileType(doc.fileType, doc.fileName),
-      size: formatFileSize(doc.fileSize),
-      updateTime: doc.updateTime,
-      raw: doc
-    }))
-    
-    // 计算存储空间使用情况
-    calculateStorage()
-  } catch (error) {
-    console.error('加载文件列表失败:', error)
-    ElMessage.error('加载文件列表失败')
-  } finally {
-    loading.value = false
-  }
+    documentList.value = res.data.records || []
+    total.value = res.data.total || 0
+  } catch (e) {
+    console.error('加载文档失败:', e)
+    ElMessage.error('加载文档失败')
+  } finally { loading.value = false }
 }
 
-// 获取文件类型
-const getFileType = (fileType, fileName) => {
-  if (fileType?.includes('image') || /\.(jpg|jpeg|png|gif|webp)$/i.test(fileName)) {
-    return 'image'
-  }
-  if (fileType?.includes('pdf') || fileName?.endsWith('.pdf')) {
-    return 'pdf'
-  }
-  if (fileType?.includes('word') || /\.(doc|docx)$/i.test(fileName)) {
-    return 'doc'
-  }
-  if (fileType?.includes('excel') || /\.(xls|xlsx)$/i.test(fileName)) {
-    return 'xls'
-  }
-  if (fileType?.includes('powerpoint') || /\.(ppt|pptx)$/i.test(fileName)) {
-    return 'ppt'
-  }
-  if (fileType?.includes('text') || fileName?.endsWith('.txt')) {
-    return 'text'
-  }
-  return 'file'
-}
-
-// 格式化文件大小
-const formatFileSize = (bytes) => {
-  if (!bytes || bytes === 0) return '0 B'
-  const k = 1024
-  const sizes = ['B', 'KB', 'MB', 'GB']
-  const i = Math.floor(Math.log(bytes) / Math.log(k))
-  return (bytes / Math.pow(k, i)).toFixed(2) + ' ' + sizes[i]
-}
-
-// 计算存储空间
-const calculateStorage = () => {
-  // 直接使用原始文档数据计算，避免从格式化字符串解析带来的精度损失
-  const totalBytes = fileList.value.reduce((sum, file) => {
-    // 使用原始文档的文件大小
-    if (file.raw && file.raw.fileSize) {
-      return sum + file.raw.fileSize
-    }
-    return sum
-  }, 0)
-  
-  usedStorage.value = formatFileSize(totalBytes)
-  const totalBytesLimit = 10 * 1024 * 1024 * 1024 // 10GB
-  storageUsage.value = Math.min((totalBytes / totalBytesLimit) * 100, 100)
-}
-
-const getFileIcon = (type) => {
-  const iconMap = {
-    pdf: Document,
-    doc: Document,
-    xls: Document,
-    ppt: Document,
-    image: Picture,
-    video: VideoPlay,
-    text: Document,
-    folder: Folder
-  }
-  return iconMap[type] || Files
-}
-
-// 创建文件夹
-const handleCreateFolder = async () => {
-  try {
-    const { value: folderName } = await ElMessageBox.prompt('请输入文件夹名称', '新建文件夹', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      inputPattern: /.+/,
-      inputErrorMessage: '文件夹名称不能为空'
-    })
-    
-    await createFolder({
-      name: folderName,
-      parentId: currentFolderId.value,
-      ownerId: userInfo.id,
-      ownerName: userInfo.username
-    })
-    
-    ElMessage.success('创建成功')
-    await loadFolders()
-  } catch (error) {
-    if (error !== 'cancel') {
-      console.error('创建文件夹失败:', error)
-      ElMessage.error('创建失败')
-    }
-  }
-}
-
-// 节点点击
 const handleNodeClick = (data) => {
   currentFolderId.value = data.id
-  currentFolderName.value = data.name
-  loadFiles()
+  currentFolderName.value = data.id === 0 ? '我的全部文档' : data.name
+  currentPage.value = 1
+  loadDocuments()
 }
 
-// 上传文件 → 统一使用「上传文档」页（可带上当前文件夹）
-const handleUpload = () => {
-  if (currentFolderId.value > 0) {
-    router.push({ path: '/user/upload', query: { folderId: String(currentFolderId.value) } })
-  } else {
-    router.push('/user/upload')
-  }
+const handleCreateFolder = async () => {
+  try {
+    const { value: name } = await ElMessageBox.prompt('文件夹名称', '新建', { confirmButtonText: '确定', cancelButtonText: '取消', inputPattern: /.+/, inputErrorMessage: '名称不能为空' })
+    await createFolder({ name, parentId: currentFolderId.value, ownerId: userInfo.value.id, ownerName: userInfo.value.username })
+    ElMessage.success('创建成功')
+    await loadFolders()
+  } catch (e) { if (e !== 'cancel') ElMessage.error('创建失败') }
 }
 
-// 刷新
-const handleRefresh = () => {
-  loadFolders()
-  loadFiles()
-  ElMessage.success('刷新成功')
-}
+const handleView = (row) => router.push(`/user/document/${row.id}`)
 
-// 下载文件
 const handleDownload = async (row) => {
   try {
-    const response = await downloadDocument(row.raw.id)
+    const response = await downloadDocument(row.id)
     const url = window.URL.createObjectURL(new Blob([response]))
     const link = document.createElement('a')
-    link.href = url
-    link.setAttribute('download', row.name)
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    window.URL.revokeObjectURL(url)
+    link.href = url; link.download = row.fileName
+    document.body.appendChild(link); link.click()
+    document.body.removeChild(link); window.URL.revokeObjectURL(url)
     ElMessage.success('下载成功')
-  } catch (error) {
-    console.error('下载失败:', error)
-    ElMessage.error('下载失败')
-  }
+  } catch (e) { ElMessage.error('下载失败') }
 }
 
-// 重命名
-const handleRename = async (row) => {
+const handleSubmit = async (row) => {
   try {
-    const { value: newName } = await ElMessageBox.prompt('请输入新名称', '重命名', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      inputValue: row.name,
-      inputPattern: /.+/,
-      inputErrorMessage: '名称不能为空'
-    })
-    
-    // 这里需要后端支持重命名接口
-    ElMessage.info('重命名功能待完善')
-  } catch (error) {
-    if (error !== 'cancel') {
-      ElMessage.error('重命名失败')
-    }
-  }
+    await ElMessageBox.confirm('确定提交审核吗？提交后不可编辑。', '确认', { confirmButtonText: '确定', cancelButtonText: '取消', type: 'info' })
+    await submitForAudit(row.id, userInfo.value.id, userInfo.value.username)
+    ElMessage.success('已提交审核')
+    loadDocuments()
+  } catch (e) { if (e !== 'cancel') ElMessage.error('提交失败') }
 }
 
-// 删除文件
 const handleDelete = async (row) => {
-  if (!canDeleteFile(row)) {
-    ElMessage.warning('仅文档作者或管理员可删除')
-    return
-  }
   try {
-    await ElMessageBox.confirm(`确定要删除 "${row.name}" 吗？删除后不可恢复。`, '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
-    })
-    
-    await deleteDocument(row.raw.id)
-    ElMessage.success('删除成功')
-    await loadFiles()
-  } catch (error) {
-    if (error !== 'cancel') {
-      console.error('删除失败:', error)
-      const msg = error?.message || error?.response?.data?.message || '删除失败'
-      ElMessage.error(msg)
-    }
-  }
+    await ElMessageBox.confirm(`确定删除「${row.title}」？不可恢复。`, '警告', { confirmButtonText: '确定删除', cancelButtonText: '取消', type: 'warning' })
+    await deleteDocument(row.id)
+    ElMessage.success('已删除')
+    loadDocuments()
+  } catch (e) { if (e !== 'cancel') ElMessage.error(e?.message || '删除失败') }
 }
 
-// 统一的页面刷新逻辑
-const refreshPage = () => {
-  loadFolders()
-  loadFiles()
-}
-
-// 使用页面刷新Hook（首次加载和返回时都会执行）
+const refreshPage = () => { loadFolders(); loadDocuments() }
 usePageRefresh(refreshPage)
 </script>
 
 <style scoped>
-.personal-space {
-  padding: 0;
-  max-width: 1320px;
-  margin: 0 auto;
-}
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.tree-node {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.storage-info {
-  padding: 10px 0;
-}
-
-.storage-text {
-  margin-top: 10px;
-  text-align: center;
-  color: #606266;
-  font-size: 14px;
-}
-
-.file-name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
+.personal-space { padding: 0; max-width: 1320px; margin: 0 auto; }
+.side-card { margin-bottom: 0; }
+.card-header { display: flex; justify-content: space-between; align-items: center; }
+.tree-node { display: flex; align-items: center; gap: 5px; font-size: 13px; }
+.quick-actions { display: flex; flex-direction: column; gap: 8px; }
+.quick-actions :deep(.el-button) { width: 100%; margin-left: 0; justify-content: center; }
 </style>

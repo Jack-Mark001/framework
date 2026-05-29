@@ -111,7 +111,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onDeactivated } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { UploadFilled, Loading } from '@element-plus/icons-vue'
@@ -173,6 +173,11 @@ watch(
   () => buildDescription(),
   { deep: true }
 )
+
+// 离开页面时清空，避免 keep-alive 缓存旧数据
+onDeactivated(() => {
+  resetAll()
+})
 
 function validateFile(file) {
   const okTypes = [
@@ -277,7 +282,8 @@ async function submitUpload() {
       authorName: userInfo.username
     })
     ElMessage.success('上传成功')
-    router.push('/user/documents')
+    resetAll()
+    router.push('/user/space')
   } catch (e) {
     console.error(e)
     const msg =
